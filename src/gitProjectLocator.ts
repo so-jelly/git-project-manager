@@ -1,12 +1,12 @@
 import Config from "./domain/config";
 
 // @ts-check
-import * as cp from 'child_process';
-import * as vscode from 'vscode';
-import * as walker from 'walker';
-import * as path from 'path';
-import { existsSync } from 'fs';
-import DirList from './domain/dirList';
+import * as cp from "child_process";
+import { existsSync, readFileSync, statSync } from "fs";
+import * as path from "path";
+import * as vscode from "vscode";
+import * as walker from "walker";
+import DirList from "./domain/dirList";
 
 export default class ProjectLocator {
     dirList: DirList;
@@ -25,7 +25,10 @@ export default class ProjectLocator {
         return s.split(path.sep).length;
     }
     isMaxDeptReached(currentDepth: number, initialDepth: number) {
-        return (this.config.maxDepthRecursion > 0) && ((currentDepth - initialDepth) > this.config.maxDepthRecursion);
+        return (
+            this.config.maxDepthRecursion > 0 &&
+            currentDepth - initialDepth > this.config.maxDepthRecursion
+        );
     }
     isFolderIgnored(folder: string) {
         return this.config.ignoredFolders.indexOf(folder) !== -1;
@@ -37,20 +40,31 @@ export default class ProjectLocator {
      * @param {string} directory
      */
     isNestedIgnoredFolder(directory: string) {
-        return !this.config.searchInsideProjects && this.dirList.directories.some(dir => directory.includes(dir));
+        return (
+            !this.config.searchInsideProjects &&
+            this.dirList.directories.some((dir) => directory.includes(dir))
+        );
     }
     checkFolderExists(folderPath: string) {
         const exists = existsSync(folderPath);
         if (!exists && this.config.warnIfFolderNotFound) {
-            vscode.window.showWarningMessage(`Directory ${folderPath} does not exists.`);
+            vscode.window.showWarningMessage(
+                `Directory ${folderPath} does not exists.`,
+            );
         }
 
         return exists;
     }
     filterDir(dir: string, depth: number) {
-        if (this.isFolderIgnored(path.basename(dir))) { return false; };
-        if (this.isMaxDeptReached(this.getPathDepth(dir), depth)) { return false; };
-        if (this.isNestedIgnoredFolder(dir)) { return false; };
+        if (this.isFolderIgnored(path.basename(dir))) {
+            return false;
+        }
+        if (this.isMaxDeptReached(this.getPathDepth(dir), depth)) {
+            return false;
+        }
+        if (this.isNestedIgnoredFolder(dir)) {
+            return false;
+        }
 
         return true;
     }
@@ -61,20 +75,22 @@ export default class ProjectLocator {
             try {
                 walker(dir)
                     .filterDir((dir: string) => this.filterDir(dir, depth))
-                    .on('dir', (absPath: string) => this.processDirectory(absPath))
-                    .on('symlink', (absPath: string) => this.processDirectory(absPath))
-                    .on('error', (e: string) => this.handleError(e))
-                    .on('end', () => {
+                    .on("dir", (absPath: string) =>
+                        this.processDirectory(absPath),
+                    )
+                    .on("symlink", (absPath: string) =>
+                        this.processDirectory(absPath),
+                    )
+                    .on("error", (e: string) => this.handleError(e))
+                    .on("end", () => {
                         resolve(this.dirList);
                     });
             } catch (error) {
                 reject(error);
             }
-
         });
     }
     async locateGitProjects(projectsDirList: string[]): Promise<DirList> {
-
         /** @type {string[]} */
         var promises: Promise<DirList>[] = [];
 
@@ -89,40 +105,141 @@ export default class ProjectLocator {
         await Promise.all(promises);
 
         return this.dirList;
-    };
+    }
 
     clearDirList() {
         this.dirList = new DirList();
-    };
+    }
 
     extractRepoInfo(basePath: string): string | undefined {
         if (!this.config.checkRemoteOrigin) {
             return;
         }
 
-        let originList = cp.execSync('git remote ', { cwd: basePath, encoding: 'utf8' });
+        let originList = cp.execSync("git remote ", {
+            cwd: basePath,
+            encoding: "utf8",
+        });
 
-        let firstOrigin = originList?.split('\n').shift()?.trim();
-        if (firstOrigin === '') {
+        let firstOrigin = originList?.split("\n").shift()?.trim();
+        if (firstOrigin === "") {
             return;
         }
 
-        return cp.execSync(`git remote get-url ${firstOrigin}`, { cwd: basePath, encoding: 'utf8' })
-            ?.split('\n')
+        return cp
+            .execSync(`git remote get-url ${firstOrigin}`, {
+                cwd: basePath,
+                encoding: "utf8",
+            })
+            ?.split("\n")
             .shift()
             ?.trim();
     }
+    /**
+     * Checks if the given path is a git worktree.
+     * Worktrees have a .git *file* (not directory) containing "gitdir: <path>".
+     */
+    isGitWorktree(absPath: string): boolean {
+        const dotGitPath = path.join(absPath, ".git");
+        try {
+            if (existsSync(dotGitPath) && statSync(dotGitPath).isFile()) {
+                const content = readFileSync(dotGitPath, "utf8").trim();
+                return content.startsWith("gitdir:");
+            }
+        } catch (e) {
+            // ignore read/stat errors
+        }
+        return false;
+    }
+
+    /**
+     * Extracts the parent project name for a worktree.
+     * Reads the .git file's gitdir path and finds the bare/parent repo directory name.
+     * Returns "parentName/worktreeName" (e.g. "cloud/main").
+     */
+    getWorktreeDisplayName(absPath: string): string {
+        const worktreeName = path.basename(absPath);
+        try {
+            const dotGitPath = path.join(absPath, ".git");
+            const content = readFileSync(dotGitPath, "utf8").trim();
+            const gitdir = content.replace(/^gitdir:\s*/, "");
+            // gitdir is like /path/to/project/worktrees/name or /path/to/project/.git/worktrees/name
+            const worktreesIdx = gitdir.lastIndexOf("/worktrees/");
+            if (worktreesIdx !== -1) {
+                let parentPath = gitdir.substring(0, worktreesIdx);
+                // Strip /.git or /.bare suffix to get the actual project dir
+                if (parentPath.endsWith("/.git")) {
+                    parentPath = parentPath.substring(0, parentPath.length - 5);
+                } else if (parentPath.endsWith("/.bare")) {
+                    parentPath = parentPath.substring(0, parentPath.length - 6);
+                }
+                const parentName = path.basename(parentPath);
+                return `${parentName}/${worktreeName}`;
+            }
+        } catch (e) {
+            // fall through to default
+        }
+        return worktreeName;
+    }
+
+    /**
+     * Checks if the given path is a bare git repository.
+     * Bare repos have HEAD, config, and refs directly in the directory.
+     */
+    isBareGitRepo(absPath: string): boolean {
+        try {
+            const headPath = path.join(absPath, "HEAD");
+            const configPath = path.join(absPath, "config");
+            const refsPath = path.join(absPath, "refs");
+            if (
+                existsSync(headPath) &&
+                existsSync(configPath) &&
+                existsSync(refsPath)
+            ) {
+                const headContent = readFileSync(headPath, "utf8").trim();
+                return (
+                    headContent.startsWith("ref:") ||
+                    /^[0-9a-f]{40}$/i.test(headContent)
+                );
+            }
+        } catch (e) {
+            // ignore errors
+        }
+        return false;
+    }
+
     processDirectory(absPath: string) {
         vscode.window.setStatusBarMessage(absPath, 600);
-        if (existsSync(path.join(absPath, '.git', 'config'))) {
+        if (existsSync(path.join(absPath, ".git", "config"))) {
+            // Standard git repo with .git directory
             this.dirList.add(absPath, this.extractRepoInfo(absPath));
-        } else if (this.config.supportsMercurial && existsSync(path.join(absPath, '.hg'))) {
+        } else if (this.isGitWorktree(absPath)) {
+            // Git worktree (.git is a file pointing to the bare repo)
+            const displayName = this.getWorktreeDisplayName(absPath);
+            this.dirList.add(
+                absPath,
+                this.extractRepoInfo(absPath),
+                displayName,
+            );
+        } else if (
+            this.config.supportsBareRepositories &&
+            this.isBareGitRepo(absPath)
+        ) {
+            // Bare git repository
+            this.dirList.add(absPath, this.extractRepoInfo(absPath));
+        } else if (
+            this.config.supportsMercurial &&
+            existsSync(path.join(absPath, ".hg"))
+        ) {
             this.dirList.add(absPath, undefined);
-        } else if (this.config.supportsSVN && existsSync(path.join(absPath, '.svn'))) {
+        } else if (
+            this.config.supportsSVN &&
+            existsSync(path.join(absPath, ".svn"))
+        ) {
             this.dirList.add(absPath, undefined);
         }
     }
     handleError(err: string) {
-        console.log('Error walker:', err);
+        console.log("Error walker:", err);
     }
 }

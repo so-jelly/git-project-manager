@@ -1,4 +1,4 @@
-import { WorkspaceConfiguration } from 'vscode';
+import { WorkspaceConfiguration } from "vscode";
 
 /**
  * @typedef Config
@@ -19,12 +19,13 @@ export default class Config extends Object {
     searchInsideProjects: boolean;
     supportsMercurial: boolean;
     supportsSVN: boolean;
+    supportsBareRepositories: boolean;
     displayProjectPath: boolean;
 
     constructor(vscodeCfg?: WorkspaceConfiguration) {
         super();
         this.maxDepthRecursion = 2;
-        this.ignoredFolders = ['node_modules'];
+        this.ignoredFolders = ["node_modules"];
         this.baseProjectFolders = [];
         this.storeRepositoriesBetweenSessions = false;
         this.checkRemoteOrigin = true;
@@ -35,6 +36,7 @@ export default class Config extends Object {
         this.searchInsideProjects = true;
         this.supportsMercurial = false;
         this.supportsSVN = false;
+        this.supportsBareRepositories = false;
         this.displayProjectPath = false;
 
         if (vscodeCfg) {
@@ -43,18 +45,32 @@ export default class Config extends Object {
     }
 
     loadConfigFromVsCode(vscodeConfig: WorkspaceConfiguration) {
-        this.maxDepthRecursion = vscodeConfig.get('maxDepthRecursion', 2);
-        this.ignoredFolders = vscodeConfig.get('ignoredFolders', []);
-        this.baseProjectFolders = vscodeConfig.get('baseProjectsFolders', []);
-        this.storeRepositoriesBetweenSessions = vscodeConfig.get('storeRepositoriesBetweenSessions', false);
-        this.checkRemoteOrigin = vscodeConfig.get('checkRemoteOrigin', true);
-        this.openInNewWindow = vscodeConfig.get('openInNewWindow') || false;
-        this.warnIfFolderNotFound = vscodeConfig.get('warnIfFolderNotFound') || true;
-        this.unversionedProjects = vscodeConfig.get('unversionedProjects', []);
-        this.recentProjectListSize = vscodeConfig.get('recentProjectsListSize', 5);
-        this.searchInsideProjects = vscodeConfig.get('searchInsideProjects', true);
-        this.supportsMercurial = vscodeConfig.get('supportsMercurial', false);
-        this.supportsSVN = vscodeConfig.get('supportsSVN', false);
-        this.displayProjectPath = vscodeConfig.get('displayProjectPath', false);
+        this.maxDepthRecursion = vscodeConfig.get("maxDepthRecursion", 2);
+        this.ignoredFolders = vscodeConfig.get("ignoredFolders", []);
+        this.baseProjectFolders = vscodeConfig.get("baseProjectsFolders", []);
+        this.storeRepositoriesBetweenSessions = vscodeConfig.get(
+            "storeRepositoriesBetweenSessions",
+            false,
+        );
+        this.checkRemoteOrigin = vscodeConfig.get("checkRemoteOrigin", true);
+        this.openInNewWindow = vscodeConfig.get("openInNewWindow") || false;
+        this.warnIfFolderNotFound =
+            vscodeConfig.get("warnIfFolderNotFound") || true;
+        this.unversionedProjects = vscodeConfig.get("unversionedProjects", []);
+        this.recentProjectListSize = vscodeConfig.get(
+            "recentProjectsListSize",
+            5,
+        );
+        this.searchInsideProjects = vscodeConfig.get(
+            "searchInsideProjects",
+            true,
+        );
+        this.supportsMercurial = vscodeConfig.get("supportsMercurial", false);
+        this.supportsSVN = vscodeConfig.get("supportsSVN", false);
+        this.supportsBareRepositories = vscodeConfig.get(
+            "supportsBareRepositories",
+            false,
+        );
+        this.displayProjectPath = vscodeConfig.get("displayProjectPath", false);
     }
 }

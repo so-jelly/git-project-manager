@@ -1,7 +1,8 @@
 # Changelog
 
-## Next version
+## 1.9.0
 
+look for git-wt dirs
 
 ## 1.8.0
 
@@ -94,11 +95,11 @@
 ### 0.1.15
 
 - Great contribuitions from [@Tyriar](https://github.com/Tyriar) with issues. Thanks a lot Daniel:
-  - [#24](https://github.com/felipecaputo/git-project-manager/issues/24) - Restored promised QuickPick after version 0.1.14 removed it
-  - [#21](https://github.com/felipecaputo/git-project-manager/issues/21) - Sorted project list
-  - [#16](https://github.com/felipecaputo/git-project-manager/issues/16) - Fixed behavior that project list was keeping old repos removed from config
-  - [#13](https://github.com/felipecaputo/git-project-manager/issues/13) - Parse environment variables in project folders config
-  - [#11](https://github.com/felipecaputo/git-project-manager/issues/11) - Auto refresh project list after configuration changed
+    - [#24](https://github.com/felipecaputo/git-project-manager/issues/24) - Restored promised QuickPick after version 0.1.14 removed it
+    - [#21](https://github.com/felipecaputo/git-project-manager/issues/21) - Sorted project list
+    - [#16](https://github.com/felipecaputo/git-project-manager/issues/16) - Fixed behavior that project list was keeping old repos removed from config
+    - [#13](https://github.com/felipecaputo/git-project-manager/issues/13) - Parse environment variables in project folders config
+    - [#11](https://github.com/felipecaputo/git-project-manager/issues/11) - Auto refresh project list after configuration changed
 
 - [#10](https://github.com/felipecaputo/git-project-manager/issues/10) - Auto refresh project list after configuration changed
 - [#12](https://github.com/felipecaputo/git-project-manager/issues/12) [#14](https://github.com/felipecaputo/git-project-manager/issues/14) - UX improvements
@@ -119,7 +120,7 @@
 
 ### 0.1.11
 
-- Now it only shows the folder name instead of the complete path, and also, if *checkRemoteOrigin* is
+- Now it only shows the folder name instead of the complete path, and also, if _checkRemoteOrigin_ is
   false, then it show the path as pick list description instead of remote origin
 - Changed the way we can configure codePath
 
@@ -147,8 +148,8 @@
 ### 0.1.5
 
 - Added two new configs to fix issue #2 and improve perfomance that are:
-  - maxDepthRecursion
-  - ignoredFolders
+    - maxDepthRecursion
+    - ignoredFolders
 
 ### 0.1.4
 

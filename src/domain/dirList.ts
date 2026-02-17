@@ -1,5 +1,5 @@
-import * as path from 'path';
-import ProjectRepository from './ProjectRepository';
+import * as path from "path";
+import ProjectRepository from "./ProjectRepository";
 
 export default class DirList {
     dirs: ProjectRepository[];
@@ -15,14 +15,14 @@ export default class DirList {
      * @returns {[]string} An array that contains all directories
      * @readonly
      */
-    get directories() : string[] {
-        return this.dirs.map(x => x.directory);
+    get directories(): string[] {
+        return this.dirs.map((x) => x.directory);
     }
     concat(aDirList: DirList) {
-        aDirList.dirList.forEach(e => this.add(e.directory, e.repository));
+        aDirList.dirList.forEach((e) => this.add(e.directory, e.repository));
     }
-    add(dirPath: string, repositoryName?: string) {
-        const dirName = path.basename(dirPath);
+    add(dirPath: string, repositoryName?: string, displayName?: string) {
+        const dirName = displayName || path.basename(dirPath);
 
         if (this.exists(dirPath)) {
             return;
@@ -31,14 +31,13 @@ export default class DirList {
         this.dirs.push({
             directory: dirPath,
             name: dirName,
-            repository: repositoryName || 'not available'
+            repository: repositoryName || "not available",
         });
     }
     exists(dirPath: string) {
-        return this.dirs.find(e => e.directory === dirPath) !== undefined;
+        return this.dirs.find((e) => e.directory === dirPath) !== undefined;
     }
     clear() {
         this.dirs = [];
     }
 }
-

@@ -146,22 +146,35 @@ suite("gitProjectLocator Tests", function () {
     });
 
     suite("#Searching worktrees", function () {
-        const worktreeDir = path.join(gitProjFolder, "worktree1");
+        const worktreeDir = path.join(gitProjFolder, "sitebuilder", "master");
         const dotGitFile = path.join(worktreeDir, ".git");
+        const worktreeGitDir = path.join(
+            gitProjFolder,
+            "sitebuilder-new-94081/.bare/worktrees/master",
+        );
+        const worktreeHeadFile = path.join(worktreeGitDir, "HEAD");
 
         suiteSetup(() => {
             if (!fs.existsSync(worktreeDir)) {
                 fs.mkdirSync(worktreeDir, { recursive: true });
             }
-            fs.writeFileSync(
-                dotGitFile,
-                "gitdir: /some/bare/repo/.git/worktrees/worktree1",
-                { encoding: "utf8" },
-            );
+
+            if (!fs.existsSync(worktreeGitDir)) {
+                fs.mkdirSync(worktreeGitDir, { recursive: true });
+            }
+
+            fs.writeFileSync(dotGitFile, `gitdir: ${worktreeGitDir}`, {
+                encoding: "utf8",
+            });
+
+            fs.writeFileSync(worktreeHeadFile, "ref: refs/heads/master", {
+                encoding: "utf8",
+            });
         });
 
         suiteTeardown(() => {
-            rimraf.sync(worktreeDir);
+            rimraf.sync(path.join(gitProjFolder, "sitebuilder"));
+            rimraf.sync(path.join(gitProjFolder, "sitebuilder-new-94081"));
         });
 
         test("Should find worktree with .git file", function (done) {
@@ -180,6 +193,32 @@ suite("gitProjectLocator Tests", function () {
                 } catch (e) {
                     done(e);
                 }
+            });
+        });
+
+        test("Should use parent and branch for worktree display name", function () {
+            const newConfig = new Config();
+            const locator = new ProjectLocator(newConfig);
+            const displayName = locator.getWorktreeDisplayName(worktreeDir);
+            expect(displayName).to.be.equal("sitebuilder/master");
+        });
+
+        test("Should fallback to visible parent/worktree names on detached HEAD", function () {
+            fs.writeFileSync(
+                worktreeHeadFile,
+                "5f1f5bc3e3f8388f4a4a9d2364f4f2c355f58f7c",
+                {
+                    encoding: "utf8",
+                },
+            );
+
+            const newConfig = new Config();
+            const locator = new ProjectLocator(newConfig);
+            const displayName = locator.getWorktreeDisplayName(worktreeDir);
+            expect(displayName).to.be.equal("sitebuilder/master");
+
+            fs.writeFileSync(worktreeHeadFile, "ref: refs/heads/master", {
+                encoding: "utf8",
             });
         });
     });

@@ -30,6 +30,7 @@
     "onCommand:gitProjectManager.openProjectNewWindow",
     "onCommand:gitProjectManager.refreshProjects",
     "onCommand:gitProjectManager.refreshFolder",
+    "onCommand:gitProjectManager.refreshGitParent",
     "onCommand:gitProjectManager.openRecents",
     "onCommand:gitProjectManager.openSubFolder",
     "onStartupFinished"
@@ -130,6 +131,11 @@
       {
         "command": "gitProjectManager.refreshFolder",
         "title": "Refresh specific projects folder",
+        "category": "GPM"
+      },
+      {
+        "command": "gitProjectManager.refreshGitParent",
+        "title": "Refresh Git Parent",
         "category": "GPM"
       },
       {

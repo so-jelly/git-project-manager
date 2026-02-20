@@ -152,6 +152,54 @@ export default class ProjectLocator {
         return false;
     }
 
+    getWorktreeGitDir(absPath: string): string | undefined {
+        try {
+            const dotGitPath = path.join(absPath, ".git");
+            const content = readFileSync(dotGitPath, "utf8").trim();
+            const gitdir = content.replace(/^gitdir:\s*/, "").trim();
+            return path.resolve(absPath, gitdir);
+        } catch (e) {
+            return;
+        }
+    }
+
+    getWorktreeBranchName(gitdir: string): string | undefined {
+        try {
+            const headPath = path.join(gitdir, "HEAD");
+            const headContent = readFileSync(headPath, "utf8").trim();
+
+            if (!headContent.startsWith("ref:")) {
+                return;
+            }
+
+            const ref = headContent.replace(/^ref:\s*/, "").trim();
+            if (ref.startsWith("refs/heads/")) {
+                return ref.substring("refs/heads/".length);
+            }
+
+            return path.basename(ref);
+        } catch (e) {
+            return;
+        }
+    }
+
+    getWorktreeParentName(gitdir: string): string | undefined {
+        const worktreesDir = path.dirname(gitdir);
+        if (path.basename(worktreesDir) !== "worktrees") {
+            return;
+        }
+
+        let parentPath = path.dirname(worktreesDir);
+        if (parentPath.endsWith(`${path.sep}.git`)) {
+            parentPath = parentPath.substring(0, parentPath.length - 5);
+        } else if (parentPath.endsWith(`${path.sep}.bare`)) {
+            parentPath = parentPath.substring(0, parentPath.length - 6);
+        }
+
+        const parentName = path.basename(parentPath);
+        return parentName || undefined;
+    }
+
     /**
      * Extracts the parent project name for a worktree.
      * Reads the .git file's gitdir path and finds the bare/parent repo directory name.
@@ -159,26 +207,23 @@ export default class ProjectLocator {
      */
     getWorktreeDisplayName(absPath: string): string {
         const worktreeName = path.basename(absPath);
-        try {
-            const dotGitPath = path.join(absPath, ".git");
-            const content = readFileSync(dotGitPath, "utf8").trim();
-            const gitdir = content.replace(/^gitdir:\s*/, "");
-            // gitdir is like /path/to/project/worktrees/name or /path/to/project/.git/worktrees/name
-            const worktreesIdx = gitdir.lastIndexOf("/worktrees/");
-            if (worktreesIdx !== -1) {
-                let parentPath = gitdir.substring(0, worktreesIdx);
-                // Strip /.git or /.bare suffix to get the actual project dir
-                if (parentPath.endsWith("/.git")) {
-                    parentPath = parentPath.substring(0, parentPath.length - 5);
-                } else if (parentPath.endsWith("/.bare")) {
-                    parentPath = parentPath.substring(0, parentPath.length - 6);
-                }
-                const parentName = path.basename(parentPath);
-                return `${parentName}/${worktreeName}`;
-            }
-        } catch (e) {
-            // fall through to default
+        const gitdir = this.getWorktreeGitDir(absPath);
+        if (!gitdir) {
+            return worktreeName;
         }
+
+        const pathParentName = path.basename(path.dirname(absPath));
+        const parentName = pathParentName || this.getWorktreeParentName(gitdir);
+        const branchName = this.getWorktreeBranchName(gitdir);
+
+        if (parentName && branchName) {
+            return `${parentName}/${branchName}`;
+        }
+
+        if (parentName) {
+            return `${parentName}/${worktreeName}`;
+        }
+
         return worktreeName;
     }
 

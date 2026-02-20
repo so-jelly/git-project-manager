@@ -1,16 +1,16 @@
-import * as vscode from 'vscode';
-import * as path from 'path';
-import { SHA256 } from 'crypto-js';
-import Config from './domain/config';
-import ProjectRepository from './domain/ProjectRepository';
+import * as vscode from "vscode";
+import * as path from "path";
+import { SHA256 } from "crypto-js";
+import Config from "./domain/config";
+import ProjectRepository from "./domain/ProjectRepository";
 
-import RecentItems from './recentItems';
-import ProjectLocator from './gitProjectLocator';
-import DirList from './domain/dirList';
-import ProjectQuickPick from './domain/ProjectQuickPick';
+import RecentItems from "./recentItems";
+import ProjectLocator from "./gitProjectLocator";
+import DirList from "./domain/dirList";
+import ProjectQuickPick from "./domain/ProjectQuickPick";
 
-const FOLDER = '\uD83D\uDCC2';
-const GLOBE = '\uD83C\uDF10';
+const FOLDER = "\uD83D\uDCC2";
+const GLOBE = "\uD83C\uDF10";
 
 export default class GitProjectManager {
     config: Config;
@@ -31,7 +31,10 @@ export default class GitProjectManager {
         this.loadedRepoListFromFile = false;
         this.repoList = [];
         this.storedLists = new Map();
-        this.recentList = new RecentItems(this.state, config.recentProjectListSize);
+        this.recentList = new RecentItems(
+            this.state,
+            config.recentProjectListSize,
+        );
 
         this.updateRepoList = this.updateRepoList.bind(this);
         this.addRepoInRepoList = this.addRepoInRepoList.bind(this);
@@ -41,11 +44,13 @@ export default class GitProjectManager {
             return a.name > b.name ? 1 : -1;
         });
 
-
         // let homeDir = this.getHomePath().replace(new RegExp(`${path.sep}$`), '') + path.sep;
-        return this.repoList.map(repo => {
-            let description = '';
-            if (this.config.displayProjectPath || !this.config.checkRemoteOrigin) {
+        return this.repoList.map((repo) => {
+            let description = "";
+            if (
+                this.config.displayProjectPath ||
+                !this.config.checkRemoteOrigin
+            ) {
                 let repoDir = repo.directory;
                 // if (repoDir.startsWith(homeDir)) {
                 //     repoDir = '~/' + repoDir.substring(homeDir.length);
@@ -78,14 +83,14 @@ export default class GitProjectManager {
             (storage, [hash, repos]) => ({ ...storage, [hash]: repos }),
             {},
         );
-        this.state.update('lists', lists);
+        this.state.update("lists", lists);
     }
     loadList() {
         if (!this.storeDataBetweenSessions) {
             return false;
         }
 
-        const list = this.state.get('lists', false);
+        const list = this.state.get("lists", false);
         if (!list) {
             return false;
         }
@@ -96,7 +101,10 @@ export default class GitProjectManager {
         return true;
     }
     saveRepositoryInfo(directories: string[]) {
-        this.storedLists.set(this.getDirectoriesHash(directories), this.repoList);
+        this.storedLists.set(
+            this.getDirectoriesHash(directories),
+            this.repoList,
+        );
         this.saveList();
     }
 
@@ -117,16 +125,22 @@ export default class GitProjectManager {
         }
     }
 
-    async getProjectsFolders(subFolder: string = ''): Promise<string[]> {
-
+    async getProjectsFolders(subFolder: string = ""): Promise<string[]> {
         var isFolderConfigured = this.config.baseProjectFolders.length > 0;
 
         if (!isFolderConfigured) {
-            throw new Error('You need to configure at least one folder in "gitProjectManager.baseProjectsFolders" before searching for projects.');
+            throw new Error(
+                'You need to configure at least one folder in "gitProjectManager.baseProjectsFolders" before searching for projects.',
+            );
         }
 
-        var baseProjectsFolders: string[] = subFolder === '' ? vscode.workspace.getConfiguration('gitProjectManager').get('baseProjectsFolders') || [] : [subFolder];
-        var resolvedProjectsFolders = baseProjectsFolders.map(path => {
+        var baseProjectsFolders: string[] =
+            subFolder === ""
+                ? vscode.workspace
+                      .getConfiguration("gitProjectManager")
+                      .get("baseProjectsFolders") || []
+                : [subFolder];
+        var resolvedProjectsFolders = baseProjectsFolders.map((path) => {
             return this.resolveEnvironmentVariables(process.platform, path);
         });
 
@@ -138,12 +152,18 @@ export default class GitProjectManager {
     }
 
     resolveEnvironmentVariables(processPlatform: string, aPath: string) {
-        var envVarMatcher = processPlatform === 'win32' ? /%([^%]+)%/g : /\$([^\/]+)/g;
-        let resolvedPath = aPath.replace(envVarMatcher, (_, key) => process.env[key] || '');
+        var envVarMatcher =
+            processPlatform === "win32" ? /%([^%]+)%/g : /\$([^\/]+)/g;
+        let resolvedPath = aPath.replace(
+            envVarMatcher,
+            (_, key) => process.env[key] || "",
+        );
 
-        const homePath = this.getHomePath() || '';
-        return resolvedPath.charAt(0) === '~' ? path.join(homePath, resolvedPath.substr(1)) : resolvedPath;
-    };
+        const homePath = this.getHomePath() || "";
+        return resolvedPath.charAt(0) === "~"
+            ? path.join(homePath, resolvedPath.substr(1))
+            : resolvedPath;
+    }
     /**
      * Show the list of found Git projects, and open the choosed project
      *
@@ -155,20 +175,28 @@ export default class GitProjectManager {
     async showProjectList(openInNewWindow: boolean, baseFolder?: string) {
         try {
             var options = {
-                placeHolder: 'Select a folder to open:      (it may take a few seconds to search the folders the first time)'
+                placeHolder:
+                    "Select a folder to open:      (it may take a few seconds to search the folders the first time)",
             };
 
-            var projectsPromise = this.getProjectsList(await this.getProjectsFolders(baseFolder));
+            var projectsPromise = this.getProjectsList(
+                await this.getProjectsFolders(baseFolder),
+            );
 
-            var selected = await vscode.window.showQuickPick<ProjectQuickPick>(projectsPromise, options);
+            var selected = await vscode.window.showQuickPick<ProjectQuickPick>(
+                projectsPromise,
+                options,
+            );
 
             if (selected) {
                 this.openProject(selected, openInNewWindow);
             }
         } catch (e) {
-            vscode.window.showInformationMessage(`Error while showing Project list: ${e}`);
+            vscode.window.showInformationMessage(
+                `Error while showing Project list: ${e}`,
+            );
         }
-    };
+    }
 
     /**
      * Adds all projects added as unversioned in vsCode config
@@ -177,7 +205,7 @@ export default class GitProjectManager {
      */
     addUnversionedProjects(dirList: DirList) {
         let unversioned = this.config.unversionedProjects;
-        unversioned.forEach(proj => dirList.add(proj));
+        unversioned.forEach((proj) => dirList.add(proj));
         return dirList.dirs;
     }
 
@@ -188,36 +216,49 @@ export default class GitProjectManager {
     }
 
     async getProjectsList(directories: string[]): Promise<ProjectQuickPick[]> {
-
-        this.repoList = this.storedLists.get(this.getDirectoriesHash(directories));
+        this.repoList = this.storedLists.get(
+            this.getDirectoriesHash(directories),
+        );
         if (this.repoList) {
             return this.getQuickPickList();
         }
 
         this.clearProjectList();
         if (this.loadRepositoryInfo()) {
-            this.repoList = this.storedLists.get(this.getDirectoriesHash(directories));
+            this.repoList = this.storedLists.get(
+                this.getDirectoriesHash(directories),
+            );
             if (this.repoList) {
                 return this.getQuickPickList();
             }
         }
 
         const projectLocator = new ProjectLocator(this.config);
-        await projectLocator.locateGitProjects(directories)
-            .then(dirList => this.addUnversionedProjects(dirList))
-            .then(dirList => this.updateRepoList(dirList, directories));
+        await projectLocator
+            .locateGitProjects(directories)
+            .then((dirList) => this.addUnversionedProjects(dirList))
+            .then((dirList) => this.updateRepoList(dirList, directories));
 
         return this.getQuickPickList();
+    }
 
-    };
-
-    openProject(pickedObj: ProjectQuickPick | string, openInNewWindow: boolean = false) {
+    openProject(
+        pickedObj: ProjectQuickPick | string,
+        openInNewWindow: boolean = false,
+    ) {
         let projectPath = this.getProjectPath(pickedObj),
             uri = vscode.Uri.file(projectPath),
-            newWindow = openInNewWindow || (this.config.openInNewWindow && !!vscode.workspace.workspaceFolders);
+            newWindow =
+                openInNewWindow ||
+                (this.config.openInNewWindow &&
+                    !!vscode.workspace.workspaceFolders);
 
-        this.recentList.addProject(projectPath, '');
-        vscode.commands.executeCommand('vscode.openFolder', uri, newWindow);
+        const label =
+            pickedObj instanceof ProjectQuickPick
+                ? pickedObj.label
+                : path.basename(projectPath);
+        this.recentList.addProject(projectPath, label);
+        vscode.commands.executeCommand("vscode.openFolder", uri, newWindow);
     }
 
     getProjectPath(pickedObj: ProjectQuickPick | string): string {
@@ -233,7 +274,10 @@ export default class GitProjectManager {
         this.getProjectsList(folders)
             .then(() => {
                 if (!suppressMessage) {
-                    vscode.window.setStatusBarMessage('Git Project Manager - Project List Refreshed', 3000);
+                    vscode.window.setStatusBarMessage(
+                        "Git Project Manager - Project List Refreshed",
+                        3000,
+                    );
                 }
             })
             .catch((error) => {
@@ -262,44 +306,63 @@ export default class GitProjectManager {
                     this.handleError(error);
                 }
             });
-    };
+    }
 
     refreshSpecificFolder() {
         var options = {
-            placeHolder: 'Select a folder to open:      (it may take a few seconds to search the folders the first time)'
+            placeHolder:
+                "Select a folder to open:      (it may take a few seconds to search the folders the first time)",
         };
         this.getProjectsFolders()
             .then((list) => {
-                vscode.window.showQuickPick(list, options)
-                    .then((selection) => {
-                        if (!selection) {
-                            return;
-                        }
-                        this.internalRefresh([selection], false);
-                    });
+                vscode.window.showQuickPick(list, options).then((selection) => {
+                    if (!selection) {
+                        return;
+                    }
+                    this.internalRefresh([selection], false);
+                });
             })
             .catch((error) => {
                 console.log(error);
             });
+    }
 
-    };
+    refreshGitParent() {
+        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        if (!workspaceFolder) {
+            this.refreshList();
+            return;
+        }
+
+        const parentFolder = path.dirname(workspaceFolder.uri.fsPath);
+        this.internalRefresh([parentFolder], false);
+    }
 
     openRecentProjects() {
         let self = this;
         if (this.recentList.list.length === 0) {
-            vscode.window.showInformationMessage('It seems you haven\'t opened any projects using Git Project Manager extension yet!');
+            vscode.window.showInformationMessage(
+                "It seems you haven't opened any projects using Git Project Manager extension yet!",
+            );
         }
 
-        vscode.window.showQuickPick(this.recentList.list.map(i => {
-            return {
-                label: path.basename(i.projectPath),
-                description: i.projectPath
-            };
-        })).then(selected => {
-            if (selected) {
-                self.openProject(selected.description);
-            }
-        });
+        vscode.window
+            .showQuickPick(
+                this.recentList.list.map((i) => {
+                    return {
+                        label: i.repository || path.basename(i.projectPath),
+                        description: i.projectPath,
+                    };
+                }),
+            )
+            .then((selected) => {
+                if (selected) {
+                    var item = new ProjectQuickPick();
+                    item.label = selected.label;
+                    item.directory = selected.description || "";
+                    self.openProject(item);
+                }
+            });
     }
 
     /**
@@ -311,23 +374,24 @@ export default class GitProjectManager {
      * @memberOf GitProjectManager
      */
     getDirectoriesHash(directories: string[]) {
-        return SHA256(directories.join('')).toString();
+        return SHA256(directories.join("")).toString();
     }
 
     showProjectsFromSubFolder() {
-        vscode.window.showQuickPick(this.getProjectsFolders(), {
-            canPickMany: false,
-            placeHolder: 'Pick a folder to see the subfolder projects'
-        }).then((folder: string | undefined) => {
-            if (!folder) {
-                return;
-            }
+        vscode.window
+            .showQuickPick(this.getProjectsFolders(), {
+                canPickMany: false,
+                placeHolder: "Pick a folder to see the subfolder projects",
+            })
+            .then((folder: string | undefined) => {
+                if (!folder) {
+                    return;
+                }
 
-            this.showProjectList(false, folder);
-        });
+                this.showProjectList(false, folder);
+            });
     }
     getChannelPath() {
         return vscode.env.appName.replace("Visual Studio ", "");
     }
-
 }
